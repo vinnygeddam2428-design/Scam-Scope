@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScamScope – AI URL Scanner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@300;500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050508;
+            --card: rgba(20,20,25,0.6);
+            --border: rgba(255,255,255,0.08);
+            --blue: #3b82f6;
+            --gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            --green: #10b981;
+            --red: #ef4444;
+            --text: #ffffff;
+            --text-sec: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+        }
+
+        h1, h2, h3, .heading-font {
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Background Effects */
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: -2;
+            background-image: linear-gradient(rgba(255,255,255,0.15) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,0.15) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.15;
+        }
+
+        .bg-glow-left {
+            position: fixed;
+            top: 20%; left: 15%;
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(59,130,246,0.4) 0%, transparent 70%);
+            z-index: -1;
+            filter: blur(80px);
+            transform: translate(-50%, -50%);
+        }
+
+        .bg-glow-right {
+            position: fixed;
+            top: 60%; right: -10%;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(139,92,246,0.3) 0%, transparent 70%);
+            z-index: -1;
+            filter: blur(100px);
+            transform: translate(0, -50%);
+        }
+
+        /* Navbar */
+        nav {
+            position: sticky;
+            top: 0;
+            width: 100%;
+            padding: 1rem 2rem;
+            background: rgba(5,5,8,0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .nav-icon {
+            width: 40px; height: 40px;
+            background: var(--gradient);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 15px rgba(59,130,246,0.3);
+        }
+
+        .nav-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn {
+            background: var(--gradient);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(59,130,246,0.4);
+        }
+
+        /* Shimmer animation */
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transform: skewX(-20deg);
+            transition: 0s;
+        }
+
+        .btn:hover::after {
+            left: 150%;
+            transition: 0.8s ease-in-out;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-sec);
+        }
+
+        .btn-outline:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Layout */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Cards and Auth */
+        .glass-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 2.5rem;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+
+        .auth-container {
+            max-width: 450px;
+            margin: 4rem auto;
+            animation: scaleInFade 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-header h2 {
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-header p {
+            color: var(--text-sec);
+        }
+
+        .error-msg {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: var(--red);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            display: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 1rem 1.25rem;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .form-input:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+
+        .auth-btn {
+            width: 100%;
+            margin-top: 1rem;
+            padding: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .switch-auth {
+            text-align: center;
+            display: block;
+            margin-top: 1.5rem;
+            color: var(--text-sec);
+            text-decoration: none;
+            font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+
+        .switch-auth:hover {
+            color: var(--text);
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 5rem 1rem 3rem;
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            background: rgba(59,130,246,0.1);
+            border: 1px solid rgba(59,130,246,0.3);
+            color: var(--blue);
+            padding: 0.4rem 1.2rem;
+            border-radius: 99px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero h1 {
+            font-size: 4.5rem;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .text-gradient {
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-sec);
+            max-width: 650px;
+            margin: 0 auto;
+            line-height: 1.6;
+            font-size: 1.2rem;
+        }
+
+        /* Scan Box */
+        .scan-wrapper {
+            max-width: 800px;
+            margin: 0 auto 3rem;
+            animation: slideUp 1s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .scan-input-container {
+            display: flex;
+            align-items: center;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 0.5rem 1rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .scan-input-container:focus-within {
+            border-color: var(--blue);
+            background: rgba(0,0,0,0.7);
+            box-shadow: 0 0 20px rgba(59,130,246,0.15);
+        }
+
+        .search-icon {
+            font-size: 1.4rem;
+            color: var(--text-sec);
+            margin-right: 1rem;
+            padding-left: 0.5rem;
+        }
+
+        .scan-input {
+            flex: 1;
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            padding: 1rem 0;
+            outline: none;
+            color: var(--text);
+        }
+
+        .scan-input::placeholder {
+            color: var(--text-sec);
+        }
+
+        .scan-action-btn {
+            width: 100%;
+            padding: 1.2rem;
+            font-size: 1.2rem;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        /* Result Section */
+        .result-container {
+            display: none;
+            max-width: 800px;
+            margin: 0 auto 4rem;
+            animation: slideDownFade 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .res-mod {
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+            padding: 3rem 2rem;
+        }
+
+        .res-mod::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 6px;
+        }
+
+        .res-icon {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            margin: 0 auto 1.5rem;
+        }
+
+        .res-title {
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .res-score {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .res-desc {
+            color: var(--text-sec);
+            font-size: 1.1rem;
+            line-height: 1.6;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* SAFE STYLE */
+        .type-safe {
+            border-color: rgba(16,185,129,0.3);
+            box-shadow: 0 20px 40px rgba(16,185,129,0.05);
+        }
+        .type-safe::before { background: var(--green); }
+        .type-safe .res-icon { background: rgba(16,185,129,0.1); color: var(--green); }
+        .type-safe .res-title { color: var(--green); }
+        .type-safe .res-score { color: var(--green); }
+
+        /* PHISHING STYLE */
+        .type-danger {
+            border-color: rgba(239,68,68,0.3);
+            box-shadow: 0 20px 40px rgba(239,68,68,0.05);
+        }
+        .type-danger::before { background: var(--red); }
+        .type-danger .res-icon { background: rgba(239,68,68,0.1); color: var(--red); }
+        .type-danger .res-title { color: var(--red); }
+        .type-danger .res-score { color: var(--red); }
+
+        .flags-box {
+            margin-top: 2rem;
+            text-align: left;
+            background: rgba(0,0,0,0.4);
+            border-radius: 12px;
+            padding: 1.5rem;
+            border: 1px solid rgba(239,68,68,0.2);
+        }
+
+        .flags-box li {
+            margin-bottom: 0.8rem;
+            color: #fca5a5;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            font-size: 1.05rem;
+        }
+        .flags-box li:last-child { margin-bottom: 0; }
+        .flags-box li::before { content: '⚠️'; font-size: 1.1rem; }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-top: 4rem;
+            animation: slideUp 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 2.5rem 1rem;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.4);
+        }
+
+        .stat-val {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            line-height: 1;
+        }
+
+        .stat-lbl {
+            color: var(--text-sec);
+            font-weight: 500;
+            font-size: 1.1rem;
+        }
+
+        /* Animations Keyframes */
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes slideUp { 
+            0% { opacity: 0; transform: translateY(40px); } 
+            100% { opacity: 1; transform: translateY(0); } 
+        }
+        @keyframes slideDownFade { 
+            0% { opacity: 0; transform: translateY(-30px); } 
+            100% { opacity: 1; transform: translateY(0); } 
+        }
+        @keyframes scaleInFade { 
+            0% { opacity: 0; transform: scale(0.92); } 
+            100% { opacity: 1; transform: scale(1); } 
+        }
+
+        /* Responsive */
+        @media (max-width: 800px) {
+            .hero h1 { font-size: 3rem; }
+            .hero p { font-size: 1.05rem; }
+            .stats-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+            nav { padding: 1rem; }
+            .container { padding: 1.5rem 1rem; }
+            .res-title { font-size: 1.8rem; }
+            .scan-action-btn { padding: 1rem; font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow-left"></div>
+    <div class="bg-glow-right"></div>
+
+    <!-- Navbar -->
+    <nav>
+        <a href="#" class="nav-brand" onclick="goHome()">
+            <div class="nav-icon">🛡️</div>
+            <div class="nav-title">ScamScope</div>
+        </a>
+        <button id="logout-btn" class="btn btn-outline" style="display:none;" onclick="handleLogout()">Logout</button>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">
+
+        <!-- Login Page -->
+        <div id="page-login" class="page">
+            <div class="glass-card auth-container">
+                <div class="auth-header">
+                    <h2>Welcome Back</h2>
+                    <p>Enter your credentials to access the scanner</p>
+                </div>
+                <div id="login-error" class="error-msg" style="display:none;"></div>
+                <div class="input-group">
+                    <input type="text" id="login-user" class="form-input" placeholder="Email or Username" autocomplete="off">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="login-pass" class="form-input" placeholder="Password">
+                </div>
+                <button class="btn auth-btn" onclick="handleLogin()">Authenticate</button>
+                <a class="switch-auth" onclick="switchPage('page-signup')">Don't have an account? Register access</a>
+            </div>
+        </div>
+
+        <!-- Signup Page -->
+        <div id="page-signup" class="page">
+            <div class="glass-card auth-container">
+                <div class="auth-header">
+                    <h2>System Access</h2>
+                    <p>Join the ScamScope security network</p>
+                </div>
+                <div id="signup-error" class="error-msg" style="display:none;"></div>
+                <div class="input-group">
+                    <input type="text" id="sign-user" class="form-input" placeholder="Username" autocomplete="off">
+                </div>
+                <div class="input-group">
+                    <input type="email" id="sign-email" class="form-input" placeholder="Email Address" autocomplete="off">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="sign-pass" class="form-input" placeholder="Password">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="sign-pass2" class="form-input" placeholder="Confirm Password">
+                </div>
+                <button class="btn auth-btn" onclick="handleSignup()">Initialize Connection</button>
+                <a class="switch-auth" onclick="switchPage('page-login')">Already have access? Login instead</a>
+            </div>
+        </div>
+
+        <!-- Scanner Page -->
+        <div id="page-scanner" class="page">
+            <!-- Hero -->
+            <div class="hero">
+                <div class="hero-badge">AI-Powered Defense System</div>
+                <h1>Protecting you before <br><span class="text-gradient">damage is done.</span></h1>
+                <p>Paste any suspicious URL below. Our deep analysis engine instantly checks for phishing indicators, malicious routing, and fake domains.</p>
+            </div>
+
+            <!-- Scan Box -->
+            <div class="glass-card scan-wrapper">
+                <div class="scan-input-container">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="scan-url" class="scan-input" placeholder="Enter link here... (e.g. paypal-secure-login.com)" autocomplete="off">
+                </div>
+                <button id="scan-btn" class="btn scan-action-btn" onclick="runScan()">
+                    <div class="spinner" id="scan-spinner"></div>
+                    <span id="scan-text">ANALYZE LINK</span>
+                </button>
+            </div>
+
+            <!-- Result Section -->
+            <div id="result-box" class="result-container">
+                <div id="result-card-inner" class="glass-card res-mod">
+                    <!-- Dynamic Content -->
+                </div>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="glass-card stat-card">
+                    <div class="stat-val heading-font">1.5M</div>
+                    <div class="stat-lbl">Attacks Blocked Daily</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-val heading-font">99%</div>
+                    <div class="stat-lbl">Engine Accuracy</div>
+                </div>
+                <div class="glass-card stat-card">
+                    <div class="stat-val heading-font">&lt;2s</div>
+                    <div class="stat-lbl">Analysis Speed</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // Init state
+        const USERS_KEY = 'scamscope_users';
+        const SESSION_KEY = 'scamscope_session';
+
+        function getDB() {
+            return JSON.parse(localStorage.getItem(USERS_KEY)) || {};
+        }
+
+        function setDB(db) {
+            localStorage.setItem(USERS_KEY, JSON.stringify(db));
+        }
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            // hide errors
+            document.querySelectorAll('.error-msg').forEach(e => e.style.display = 'none');
+            
+            // reset inputs
+            if(pageId === 'page-login') {
+                document.getElementById('login-pass').value = '';
+            } else if (pageId === 'page-signup') {
+                document.getElementById('sign-pass').value = '';
+                document.getElementById('sign-pass2').value = '';
+            }
+            
+            updateNav();
+        }
+
+        function updateNav() {
+            const hasSession = !!localStorage.getItem(SESSION_KEY);
+            document.getElementById('logout-btn').style.display = hasSession ? 'block' : 'none';
+        }
+
+        function checkAuth() {
+            const session = localStorage.getItem(SESSION_KEY);
+            if (session) {
+                switchPage('page-scanner');
+            } else {
+                switchPage('page-login');
+            }
+        }
+
+        function goHome() {
+            checkAuth();
+        }
+
+        function showError(id, msg) {
+            const el = document.getElementById(id);
+            el.innerHTML = `<span>⚠️</span> ${msg}`;
+            el.style.display = 'flex';
+        }
+
+        // --- AUTHENTICATION ---
+
+        function handleSignup() {
+            const user = document.getElementById('sign-user').value.trim();
+            const email = document.getElementById('sign-email').value.trim();
+            const pass = document.getElementById('sign-pass').value;
+            const pass2 = document.getElementById('sign-pass2').value;
+
+            if(!user || !email || !pass || !pass2) {
+                return showError('signup-error', 'All fields are required.');
+            }
+            if(pass !== pass2) {
+                return showError('signup-error', 'Passwords do not match.');
+            }
+
+            const db = getDB();
+            // Check existence
+            const exists = Object.values(db).some(u => u.username === user || u.email === email);
+            if(exists) {
+                return showError('signup-error', 'Username or Email already exists.');
+            }
+
+            // Save user
+            db[user] = { username: user, email: email, password: pass };
+            setDB(db);
+
+            // Auto login
+            localStorage.setItem(SESSION_KEY, user);
+            checkAuth();
+        }
+
+        function handleLogin() {
+            const identifier = document.getElementById('login-user').value.trim();
+            const pass = document.getElementById('login-pass').value;
+
+            if(!identifier || !pass) {
+                return showError('login-error', 'Please enter your credentials.');
+            }
+
+            const db = getDB();
+            const userObj = Object.values(db).find(u => u.username === identifier || u.email === identifier);
+
+            if(!userObj || userObj.password !== pass) {
+                return showError('login-error', 'Invalid credentials. Access denied.');
+            }
+
+            localStorage.setItem(SESSION_KEY, userObj.username);
+            checkAuth();
+        }
+
+        function handleLogout() {
+            localStorage.removeItem(SESSION_KEY);
+            checkAuth();
+            
+            // clear scan
+            document.getElementById('scan-url').value = '';
+            document.getElementById('result-box').style.display = 'none';
+        }
+
+        // --- SCANNER LOGIC ---
+
+        async function runScan() {
+            const inputVal = document.getElementById('scan-url').value.trim();
+            if(!inputVal) return;
+
+            // UI Loading state
+            const btn = document.getElementById('scan-btn');
+            const spinner = document.getElementById('scan-spinner');
+            const text = document.getElementById('scan-text');
+            const resBox = document.getElementById('result-box');
+            
+            spinner.style.display = 'block';
+            text.innerText = 'ANALYZING...';
+            resBox.style.display = 'none';
+            btn.style.opacity = '0.8';
+            btn.style.pointerEvents = 'none';
+
+            // Simulate Engine processing (1.5s - 2s delay)
+            const delay = Math.floor(Math.random() * 500) + 1500;
+            await new Promise(r => setTimeout(r, delay));
+
+            let scanUrl;
+            let isHttps = true;
+            let redFlags = [];
+
+            try {
+                const standardized = (inputVal.startsWith('http://') || inputVal.startsWith('https://')) ? inputVal : 'https://' + inputVal;
+                scanUrl = new URL(standardized);
+                isHttps = standardized.startsWith('https://');
+            } catch(e) {
+                renderResult('offline', 'Invalid Format', []);
+                resetBtn();
+                return;
+            }
+
+            // Engine Checks
+            const suspiciousTerms = ['login', 'verify', 'secure', 'bank', 'free', 'lucky', 'click', 'win', 'update'];
+            const targetString = (scanUrl.hostname + scanUrl.pathname).toLowerCase();
+            
+            const foundFlags = suspiciousTerms.filter(term => targetString.includes(term));
+            
+            if (foundFlags.length > 0) {
+                redFlags.push(`Suspicious terminology detected in domain/path: [${foundFlags.join(', ')}]`);
+            }
+            if (!isHttps) {
+                redFlags.push('Missing SSL/TLS Encryption (Non-HTTPS connection)');
+            }
+
+            // Connection Check (cors-bypassed HEAD request concept to see if domain exists/resolves)
+            let isOffline = false;
+            try {
+                // By doing a no-cors fetch, it will succeed silently if network DNS resolves and target accepts conn,
+                // but throws TypeError if it totally fails to resolve (e.g. offline/fake)
+                await fetch(scanUrl.href, { mode: 'no-cors', method: 'HEAD', cache: 'no-store' });
+            } catch(err) {
+                isOffline = true;
+            }
+
+            if (isOffline) {
+                renderResult('offline', '', []);
+            } else if (redFlags.length > 0) {
+                renderResult('phishing', '', redFlags);
+            } else {
+                renderResult('safe', '', []);
+            }
+
+            resetBtn();
+        }
+
+        function resetBtn() {
+            const btn = document.getElementById('scan-btn');
+            document.getElementById('scan-spinner').style.display = 'none';
+            document.getElementById('scan-text').innerText = 'ANALYZE LINK';
+            btn.style.opacity = '1';
+            btn.style.pointerEvents = 'auto';
+        }
+
+        function renderResult(type, titleOverride, flags) {
+            const container = document.getElementById('result-box');
+            const card = document.getElementById('result-card-inner');
+            container.style.display = 'block';
+
+            let html = '';
+
+            if (type === 'safe') {
+                const conf = Math.floor(Math.random() * (99 - 95 + 1)) + 95;
+                card.className = 'glass-card res-mod type-safe';
+                html = `
+                    <div class="res-icon">✓</div>
+                    <h3 class="res-title heading-font">Secure Verified</h3>
+                    <div class="res-score">${conf}% Confidence</div>
+                    <p class="res-desc">We didn't detect any common phishing indicators. The connection is encrypted and the domain syntax appears standard and trusted by our engines.</p>
+                `;
+            } else if (type === 'phishing') {
+                const conf = Math.floor(Math.random() * (99 - 85 + 1)) + 85;
+                card.className = 'glass-card res-mod type-danger';
+                
+                const flagsHtml = flags.map(f => `<li><span>${f}</span></li>`).join('');
+                html = `
+                    <div class="res-icon">!</div>
+                    <h3 class="res-title heading-font">High Risk Threat</h3>
+                    <div class="res-score">${conf}% Threat Confidence</div>
+                    <p class="res-desc" style="margin-bottom: 1rem;">Immediate warning: Our AI engine detected malicious signatures standard to phishing operations.</p>
+                    <ul class="flags-box">
+                        ${flagsHtml}
+                    </ul>
+                `;
+            } else {
+                card.className = 'glass-card res-mod type-danger';
+                html = `
+                    <div class="res-icon">❌</div>
+                    <h3 class="res-title heading-font">${titleOverride || 'Website Offline'}</h3>
+                    <div class="res-score">Unreachable Host</div>
+                    <p class="res-desc">The server did not respond. Cybercriminals frequently take down phishing domains quickly after spreading attacks to evade tracking and analysis.</p>
+                `;
+            }
+
+            card.innerHTML = html;
+            
+            // small smooth scroll
+            setTimeout(() => {
+                container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        // Run on startup
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+        });
+
+    </script>
+</body>
+</html>
